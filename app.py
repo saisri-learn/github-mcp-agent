@@ -1,4 +1,4 @@
-from agents.agent import run_agent
+from agents.github_agent import run_agent
 
 def main():
     prompt = input("Enter your prompt: ")
