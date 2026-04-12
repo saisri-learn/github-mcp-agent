@@ -1,4 +1,5 @@
-from langchain.agents import initialize_agent
+from langchain.agents import AgentExecutor, create_tool_calling_agent
+from langchain.prompts import ChatPromptTemplate, MessagesPlaceholder
 from llm.llm_provider import get_llm
 from mcp.tool_loader import build_langchain_tools
 
@@ -25,15 +26,31 @@ Rules:
 
 def create_agent():
     tools = build_langchain_tools()
+    llm = get_llm()
 
-    return initialize_agent(
+    # Create prompt template for ReAct agent
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", SYSTEM_PROMPT),
+        ("human", "{input}"),
+        MessagesPlaceholder(variable_name="agent_scratchpad"),
+    ])
+
+    # Create the agent
+    agent = create_tool_calling_agent(llm, tools, prompt)
+
+    # Create agent executor
+    agent_executor = AgentExecutor(
+        agent=agent,
         tools=tools,
-        llm=get_llm(),
-        agent="zero-shot-react-description",
-        verbose=True
+        verbose=True,
+        handle_parsing_errors=True,
+        max_iterations=10
     )
+
+    return agent_executor
 
 
 def run_agent(prompt: str):
-    agent = create_agent()
-    return agent.run(f"{SYSTEM_PROMPT}\nUser Request: {prompt}")
+    agent_executor = create_agent()
+    result = agent_executor.invoke({"input": prompt})
+    return result["output"]
